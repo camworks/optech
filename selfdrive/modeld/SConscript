@@ -44,10 +44,13 @@ else:
   libs += ['pthread']
 
   if not GetOption('snpe'):
-    # for onnx support
+    # for ONNX support on desktop builds, do not link the device-only SNPE runtime
+    common_src.remove("runners/snpemodel.cc")
+    libs.remove('SNPE')
+    libs.remove('symphony-cpu')
     common_src += ['runners/onnxmodel.cc']
 
-    # tell runners to use onnx
+    # tell runners to use ONNX
     lenv['CFLAGS'].append("-DUSE_ONNX_MODEL")
     lenv['CXXFLAGS'].append("-DUSE_ONNX_MODEL")
 

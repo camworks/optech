@@ -670,7 +670,17 @@ class LongitudinalMpc:
   def update_gap_tf(self, controls, v_ego, a_ego):
     v_ego_kph = v_ego * CV.MS_TO_KPH
 
-    self.applyCruiseGap = clip(controls.longCruiseGap, 1, 4)
+    # optech: automatic following-gap selection by vehicle speed.
+    # 0-40 km/h: 1, >40-60: 2, >60-90: 3, >90: 4.
+    if v_ego_kph <= 40.0:
+      self.applyCruiseGap = 1
+    elif v_ego_kph <= 60.0:
+      self.applyCruiseGap = 2
+    elif v_ego_kph <= 90.0:
+      self.applyCruiseGap = 3
+    else:
+      self.applyCruiseGap = 4
+
     if self.openpilotLongitudinalControl:
       if v_ego_kph >= self.v_ego_kph_prev: # 감속일때는 t_follow(gap) 계산안함.
         cruiseGap_dict = {
@@ -680,17 +690,8 @@ class LongitudinalMpc:
           4: self.tFollowGap4,
           }
         tf = cruiseGap_dict[self.applyCruiseGap]
-        cruiseGapRatio = interp(v_ego_kph, [0, 100], [tf, tf * self.tFollowSpeedRatio]) 
-        self.t_follow = max(0.6, cruiseGapRatio * (2.0 - self.mySafeModeFactor)) 
-    else:
-      if self.status:
-        if v_ego_kph < 0.1:
-          self.applyCruiseGap = 1
-        else:
-          self.applyCruiseGap = int(interp(a_ego, [-1.5, -0.5], [4, self.applyCruiseGap]))
-      #else: # for Test
-      #  self.applyCruiseGap = int(interp(v_ego * 3.6, [0, 60], [1, 4]))
-
+        cruiseGapRatio = interp(v_ego_kph, [0, 100], [tf, tf * self.tFollowSpeedRatio])
+        self.t_follow = max(0.6, cruiseGapRatio * (2.0 - self.mySafeModeFactor))
 
     self.v_ego_kph_prev = v_ego_kph
 
